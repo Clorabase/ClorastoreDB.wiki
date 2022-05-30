@@ -103,19 +103,20 @@ To query data, call `query()` method on the collection from where to start query
  rahil.put("isStudent",true);
 
  Map<String,Object> shubam = new HashMap<>();
- rahil.put("github","@shubhamp98");
- rahil.put("score",72);
- rahil.put("isStudent",false);
+ shubam.put("github","@shubhamp98");
+ shubam.put("score",72);
+ shubam.put("isStudent",false);
 
  Map<String,Object> anas = new HashMap<>();
- rahil.put("github","@anas43950");
- rahil.put("score",98);
- rahil.put("isStudent",true);
+ anas.put("github","@anas43950");
+ anas.put("score",98);
+ anas.put("isStudent",true);
 
 
  root.document("rahil").setData(rahil);
  root.document("shubam").setData(shubam);
  root.document("anas").setData(anas);
+```
 **Now**,
 #### To get all the documents whose score is greater than 80:
 ```java
