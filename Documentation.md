@@ -10,12 +10,12 @@ After this guide, I guarantee, you will never be required to see the documentati
 It would be best if you first read [Acknowledegement](https://en.wikipedia.org/wiki/Document-oriented_database) and [javadocs](https://errorxcode.github.io/docs/clorastore/index.html). Anyway, let's get started.
 
 ## Initializing database
-First of all, you have to get a singleton instance of the class. Singleton so that no other instance can modify the database concurrently. Get it by static `getInstance(Context, String)` method passing context and name of the database. Then get root collection by calling `getDatabase()` method.
+First of all, you have to get a singleton instance of the class. Singleton so that no other instance can modify the database concurrently. Get it by static `getInstance(dir, String)` method passing root directory and name of the database. Then get root collection by calling `getDatabase()` method.
 **Example**:
 ```
-Collection root = Clorastore.getInstance(this, "demo").getDatabase();
+Collection root = Clorastore.getInstance(dir, "demo").getDatabase();
 ```
-There is also `getDatabase(String relativePath)` method which also takes collections relative path from root. For example if there is a collection named 'mens' innside collection 'humans', you can pass `getDatabase("/humans/mens")`.
+There is also `getDatabase(String relativePath)` method which also takes collections relative path from root. For example if there is a collection named 'mens' inside collection 'humans', you can pass `getDatabase("/humans/mens")`.
 Note : Unlike [CloremDB](https://github.com/ErrorxCode/CloremDB) & [SyncDB](https://github.com/ErrorxCode/SyncDB), Initializing does not load the data. It is only loaded when required.
 ## CRUD operations
 > CRUD is as easy as pie
@@ -34,18 +34,19 @@ map.put("score",78);
 map.put("isMale",true);
 
 root.document("myDoc").setData(map);
-root.document("myDoc").setObject("user1",new Person(1,"Rahil"));
+root.document("myDoc").setObject(new Person(1,"Rahil"));
 ```
 
 ### Read
-To read data of a document, just use `getData()` and `getObject()` respectively
+To read data of a document, just use `getData()` and `getAsObject()` respectively
 ```java
-Map<String,? super Object> map = root.document("myDoc").getData();
+Map<String,? super Object> map = root.document("myDoc").data;
 
 String name = (String) map.get("name");
 int score = (int) map.get("score");
 boolean gender = (boolean) map.get("isMale");
 ```
+or you can use the `getBoolean()`, `getString()` or get
 
 ### Update
 There are 2 ways of updating data. One by setting new data to document and another by updating them one-by-one.
@@ -63,7 +64,7 @@ root.document("myDoc").setData(map);
 #### Way #2
 In this way, we will only update required fields.
 ```java
-root.document("myDoc").update("name","Rahil khan mev");
+root.document("myDoc").put("name","Rahil khan mev");
 ```
 
 ### Itration
@@ -120,34 +121,30 @@ To query data, call `query()` method on the collection from where to start query
 **Now**,
 #### To get all the documents whose score is greater than 80:
 ```java
-Document[] topers = root.query().whereGreater("score", 80);  // [anas,rahil]
+List<Document> topers = root.query().whereGreater("score", 80);  // [anas,rahil]
 ```
 
 #### To get all the documents whose Github username is '@ErrorxCode':
 ```java
-Document[] rahil = root.query().whereEqual("github","@ErrorxCode");  // [rahil]
+List<Document> rahil = root.query().whereEqual("github","@ErrorxCode");  // [rahil]
 ```
 
 #### To get data based on some custom conditions:
 ```java
-Document[] students = root.query().where(map -> ((boolean) map.getOrDefault("isStudent",false)));
+List<Document> students = root.query().where(map -> ((boolean) map.getOrDefault("isStudent",false)));
 ```
-what we had done is that we passed a predicate (boolean value function) which tells the condition to retrieve across. You can form any type of condition using this predicate. If returned true, the query will include the document of whose data it is, Otherwise not.
-**Example**:
-```java
-Document[] rahil = root.query().where(new Predicate<Map<String, ? super Object>>() {
-    @Override
-    public boolean test(Map<String, ? super Object> map) {
-        return ((String) map.getOrDefault("github", "")).contains("e");
-    }
-});
+
+#### To sort document on the basis of one value
 ```
+List<Document> docs = root.query().orderBy("age",true);
+```
+
 
 You can also use this query on objects. Like this,
 ```java
-Document[] documents = root.query().whereObject(Person.class, person -> person.id == 1); // [user1]
+List<Document> documents = root.query().whereObject(Person.class, person -> person.id == 1); // [user1]
 ```
-**CAUTION** : *Always Use `get default()` instead of `get()` method to avoid Exception*. If the key passed in `get(String key)` is not present in every document, It will return null which may lead to some sort of exception.
+**CAUTION** : *Always Use `getDefault()` instead of `get()` method to avoid Exception*. If the key passed in `get(String key)` is not present in every document, It will return null which may lead to some sort of exception.
 
 ## Example
 A all-in-one example will help you understand better. Here it is:-
@@ -173,19 +170,26 @@ root.document("shubam").setData(shubam);
 root.document("anas").setData(anas);
 
 // Reading data
-String name = (String) root.document("rahil").getData().get("github");
-int score = (int) root.document("shubam").getData().get("score");
-boolean student = (boolean) root.document("anas").getData().get("isStudent");
+String name = (String) root.document("rahil").getString("github","");
+int score = (int) root.document("shubam").getData().getNumber("score",-1);
+boolean student = (boolean) root.document("anas").getBoolean("isStudent",false);
 
 // Updating data
-root.document("rahil").update("score",90);
-root.document("shubam").update("isStudent",true);
-root.document("anas").update("isStudent",false);
+root.document("rahil").put("score",90);
+root.document("shubam").put("isStudent",true);
+root.document("anas").put("isStudent",false);
 
 // Deleting
 root.document("anas").delete();
 root.delete("shubam");
 db.delete();
+```
+
+### Working with list
+```java
+doc.addItem("names","Item5");
+doc.removeItem("names","Item4");
+List<String> list = doc.getList("names");
 ```
 
 ## That's it
